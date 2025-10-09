@@ -3,12 +3,12 @@
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { useTransitSearch, SelectionMode } from '@/hooks/useTransitSearch'
+import { useTransitSearch } from '@/features/useTransitSearch'
 import { SEARCH_LIMIT } from '@/lib/constants';
 
 import { useApiKeys } from '@/context/apiKeysContext'
 import { Loader2 } from 'lucide-react'
-import { cities } from '@/lib/cities'
+import { cities } from '@/shared/data/cities'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 import { Slider } from '@/components/ui/slider'

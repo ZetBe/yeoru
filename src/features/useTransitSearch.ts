@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { Point, ClickStep, ProcessedResult, Place, Waypoint } from '@/types';
+import type { Point, ClickStep, OdsayPath, Place, Waypoint } from '@/types'; // OdsayPath import
 import { fetchOdsayPath, fetchLane } from '@/lib/odsayApi';
 import { getDistance } from '@/lib/utils';
 import { cities } from '@/shared/data/cities';
@@ -8,18 +8,32 @@ import { findWaypoints } from '@/shared/lib/waypointFinder';
 
 export type SelectionMode = 'map' | 'city';
 
+// [수정] ProcessedResult 타입을 직접 사용하지 않고, 더 유연한 인라인 타입으로 대체
+type CustomProcessedResult = {
+  pathSegments: (OdsayPath[] | null)[][];
+}
+
 export const useTransitSearch = () => {
   const [startPoint, setStartPoint] = useState<Point | null>(null);
   const [waypoints, setWaypoints] = useState<Waypoint[]>([]);
   const [endPoint, setEndPoint] = useState<Point | null>(null);
   const [clickStep, setClickStep] = useState<ClickStep>('start');
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [processedResults, setProcessedResults] = useState<ProcessedResult | null>(null);
+  
+  // ==================================================================
+  //           [수정 1] processedResults의 useState 타입 변경
+  // ==================================================================
+  const [processedResults, setProcessedResults] = useState<CustomProcessedResult | null>(null);
+  
   const [selectedPathIndices, setSelectedPathIndices] = useState<number[]>([]);
   const [searchCount, setSearchCount] = useState(0);
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('map');
   const [numWaypoints, setNumWaypoints] = useState(1);
-  const [laneData, setLaneData] = useState<Point[][][] | null>(null);
+
+  // ==================================================================
+  //              [수정 2] laneData의 useState 타입 변경
+  // ==================================================================
+  const [laneData, setLaneData] = useState<((Point[][] | null)[]) | null>(null);
 
   useEffect(() => {
     console.log('Waypoints updated:', waypoints);
@@ -84,18 +98,11 @@ export const useTransitSearch = () => {
       const endLat = 'lat' in end ? end.lat : parseFloat(end.y);
       const endLng = 'lng' in end ? end.lng : parseFloat(end.x);
 
-        // ==================================================================
-    //           [핵심 로직] 거리에 따라 SearchType 동적 설정
-    // ==================================================================
-    const distanceInMeters = getDistance({ lat: startLat, lng: startLng }, { lat: endLat, lng: endLng });
-    const DISTANCE_THRESHOLD_KM = 40; // 40km 이상이면 '도시 외 이동'으로 간주
-
-    // 거리가 임계값보다 멀면 '도시 외(1)', 가까우면 '모두(2 또는 파라미터 생략)' 검색
-    const searchType = distanceInMeters > DISTANCE_THRESHOLD_KM * 1000 ? '1' : '2';
-
-    console.log(`Segment ${i}: Distance=${(distanceInMeters/1000).toFixed(1)}km, SearchType=${searchType}`);
-    // ==================================================================
-
+      const distanceInMeters = getDistance({ lat: startLat, lng: startLng }, { lat: endLat, lng: endLng });
+      const DISTANCE_THRESHOLD_KM = 40;
+      const searchType = distanceInMeters > DISTANCE_THRESHOLD_KM * 1000 ? '1' : '2';
+      
+      console.log(`Segment ${i}: Distance=${(distanceInMeters/1000).toFixed(1)}km, SearchType=${searchType}`);
 
       pathPromises.push(
         fetchOdsayPath({
@@ -103,35 +110,30 @@ export const useTransitSearch = () => {
           SY: startLat.toString(),
           EX: endLng.toString(),
           EY: endLat.toString(),
-          SearchType: searchType, // 동적으로 계산된 SearchType 적용
+          SearchType: searchType,
           apiKey: apiKey,
         })
       );
     }
 
     const pathResults = await Promise.all(pathPromises);
-    // [수정] 실패한 결과를 null로 포함하는 pathSegments 배열 생성
     const pathSegments = pathResults.map(result => {
-        const path = result.result?.path;
-        // 경로가 존재하고, 비어있지 않으면 path를, 아니면 null을 반환
-        return (path && path.length > 0) ? path : null;
+      const path = result.result?.path;
+      return (path && path.length > 0) ? path : null;
     });
 
-    // [수정] 실패 여부와 관계없이 상태 업데이트
     setProcessedResults({ pathSegments: [pathSegments] });
     setSelectedPathIndices(new Array(pathSegments.length).fill(0));
 
-    // Lane(경로좌표) 데이터도 실패한 구간은 null로 처리
     const allLanePromises = pathSegments.map(segment => {
-        // segment가 null이면 애초에 lane 요청을 보내지 않음
-        if (!segment) return Promise.resolve(null);
-        return Promise.all(segment.map(path => fetchLane(path.info.mapObj, apiKey)));
+      if (!segment) return Promise.resolve(null);
+      return Promise.all(segment.map(path => fetchLane(path.info.mapObj, apiKey)));
     });
 
     const allLaneResults = await Promise.all(allLanePromises);
     const allLaneCoords = allLaneResults.map(segmentLanes => {
-        if (!segmentLanes) return null; // 실패한 구간은 여기서도 null
-        return segmentLanes.map(laneResult => laneResult.result?.lane.map(point => ({ lat: point.y, lng: point.x })) ?? []);
+      if (!segmentLanes) return null;
+      return segmentLanes.map(laneResult => laneResult.result?.lane.map(point => ({ lat: point.y, lng: point.x })) ?? []);
     });
     
     setLaneData(allLaneCoords);
@@ -153,24 +155,19 @@ export const useTransitSearch = () => {
     try {
       const totalDistance = getDistance(startPoint, endPoint);
       const baseRadius = totalDistance / (numWaypoints + 1);
-      const searchRadius = Math.max(1000, Math.min(3000, baseRadius / 2));
+      const searchRadius = Math.max(1000, Math.min(5000, baseRadius / 2)); // 반경을 조금 늘렸습니다.
 
+      console.log('---[Search Initiated]---');
+      console.log('Start Point:', startPoint);
+      console.log('End Point:', endPoint);
+      console.log('Requesting Waypoints:', numWaypoints);
+      console.log('Calculated Search Radius:', searchRadius);
+
+      const foundWaypoints = await findWaypoints(startPoint, endPoint, numWaypoints, searchRadius);
       
-       // ================= [로그 추가] =================
-    console.log('---[Search Initiated]---');
-    console.log('Start Point:', startPoint);
-    console.log('End Point:', endPoint);
-    console.log('Requesting Waypoints:', numWaypoints);
-    console.log('Calculated Search Radius:', searchRadius);
-    // =============================================
-
-    const foundWaypoints = await findWaypoints(startPoint, endPoint, numWaypoints, searchRadius);
-    
-    // ================= [로그 추가] =================
-    console.log(`---[Search Complete]---`);
-    console.log(`Found ${foundWaypoints.length} out of ${numWaypoints} waypoints.`);
-    console.log('Found Waypoints List:', foundWaypoints);
-    // =============================================
+      console.log(`---[Search Complete]---`);
+      console.log(`Found ${foundWaypoints.length} out of ${numWaypoints} waypoints.`);
+      console.log('Found Waypoints List:', foundWaypoints);
 
       if (foundWaypoints.length < numWaypoints) {
         alert('모든 경유지를 찾지 못했습니다. 일부 경유지만 표시됩니다.');

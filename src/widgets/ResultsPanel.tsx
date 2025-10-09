@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTransitSearch } from '@/features/useTransitSearch';
 import PathDetail from '@/components/PathDetail';
 import TotalJourneyInfo from '@/components/TotalJourneyInfo';
-import { OdsayPath } from '@/shared/types';
+import { OdsayPath } from '@/types';
 import { AlertTriangle } from 'lucide-react';
 
 type ResultsPanelProps = Pick<
@@ -106,7 +106,7 @@ const ResultsPanel: React.FC<ResultsPanelProps> = ({ results, actions, points })
         const selectedPath = segmentPaths[selectedPathIndices[index]];
         if (selectedPath) {
           totalTime += selectedPath.info.totalTime;
-          totalFare += selectedPath.info.payment; // API 응답 필드명 확인 (totalPayment -> payment)
+          totalFare += selectedPath.info.totalPayment; 
         }
       }
     });
