@@ -39,7 +39,7 @@ async function signInWithProvider(provider: SignInWithProviderOptions['provider'
         provider: provider,
         options: {
             // 로그인 후 리디렉션될 페이지를 지정합니다.
-            redirectTo: `${location.origin}/auth/callback`,
+            redirectTo: `${window.location.origin}/auth/callback`,
         },
     });
     if (error) console.log("Error: ", error.message);
