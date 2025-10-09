@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'bingbing',
-  description: '일부러 돌아가요',
+  title: '여정 속 하루, 여루',
+  description: '중간에 함 들러요',
   verification: {
     google: 'zBs1Ng1bhNf_OicTIkiWacrEk6V_WlU_8WV7svSVWtE',
   },

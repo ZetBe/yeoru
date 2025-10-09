@@ -30,36 +30,44 @@ export function getDistance(p1: Point, p2: Point): number {
   return R * c // 거리 (미터)
 }
 
-export function getDetourSearchCenter(p1: Point, p2: Point): Point {
-  // 1. 중간 지점 계산
-  const midLat = (p1.lat + p2.lat) / 2
-  const midLng = (p1.lng + p2.lng) / 2
+export function getRandomPointInRadius(center: Point, radius: number): Point {
+  const y0 = center.lat;
+  const x0 = center.lng;
+  const rd = radius / 111300; // about 111300 meters in one degree
 
-  // 2. 출발지-도착지 벡터 계산
-  const vecLat = p2.lat - p1.lat
-  const vecLng = p2.lng - p1.lng
+  const u = Math.random();
+  const v = Math.random();
 
-  // 3. 수직 벡터 계산 (90도 회전)
-  const perpVecLat = -vecLng
-  const perpVecLng = vecLat
+  const w = rd * Math.sqrt(u);
+  const t = 2 * Math.PI * v;
+  const x = w * Math.cos(t);
+  const y = w * Math.sin(t);
 
-  // 4. 벡터 정규화 (방향만 남김)
-  const magnitude = Math.sqrt(perpVecLat ** 2 + perpVecLng ** 2)
-  if (magnitude === 0) return { lat: midLat, lng: midLng } // 출발지와 도착지가 같으면 중간점 반환
-  const normPerpLat = perpVecLat / magnitude
-  const normPerpLng = perpVecLng / magnitude
+  const newX = x / Math.cos(y0 * Math.PI / 180);
 
-  // 5. 전체 거리의 약 1/3 만큼을 이동 거리로 설정
-  // 위도 1도의 거리는 대략 111km 이므로, 이를 이용해 미터 단위를 위경도 값으로 변환
-  const totalDistance = getDistance(p1, p2)
-  const offsetScale = totalDistance / 3 / 111000
+  return { lat: y0 + y, lng: x0 + newX };
+}
 
-  // 6. 왼쪽 또는 오른쪽 방향 랜덤 선택
-  const direction = Math.random() < 0.5 ? 1 : -1
+export function getPointAlongPath(p1: Point, p2: Point, fraction: number): Point {
+  const toRad = (deg: number) => deg * Math.PI / 180;
+  const toDeg = (rad: number) => rad * 180 / Math.PI;
 
-  // 7. 새로운 탐색 중심점 좌표 반환
-  const searchCenterLat = midLat + normPerpLat * offsetScale * direction
-  const searchCenterLng = midLng + normPerpLng * offsetScale * direction
+  const lat1 = toRad(p1.lat);
+  const lng1 = toRad(p1.lng);
+  const lat2 = toRad(p2.lat);
+  const lng2 = toRad(p2.lng);
 
-  return { lat: searchCenterLat, lng: searchCenterLng }
+  const d = 2 * Math.asin(Math.sqrt(Math.pow(Math.sin((lat1 - lat2) / 2), 2) + Math.cos(lat1) * Math.cos(lat2) * Math.pow(Math.sin((lng1 - lng2) / 2), 2)));
+
+  const A = Math.sin((1 - fraction) * d) / Math.sin(d);
+  const B = Math.sin(fraction * d) / Math.sin(d);
+
+  const x = A * Math.cos(lat1) * Math.cos(lng1) + B * Math.cos(lat2) * Math.cos(lng2);
+  const y = A * Math.cos(lat1) * Math.sin(lng1) + B * Math.cos(lat2) * Math.sin(lng2);
+  const z = A * Math.sin(lat1) + B * Math.sin(lat2);
+
+  const lat = toDeg(Math.atan2(z, Math.sqrt(Math.pow(x, 2) + Math.pow(y, 2))));
+  const lng = toDeg(Math.atan2(y, x));
+
+  return { lat, lng };
 }

@@ -3,9 +3,15 @@
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { useTransitSearch, SEARCH_LIMIT } from '@/hooks/useTransitSearch'
+import { useTransitSearch, SelectionMode } from '@/hooks/useTransitSearch'
+import { SEARCH_LIMIT } from '@/lib/constants';
+
 import { useApiKeys } from '@/context/apiKeysContext'
 import { Loader2 } from 'lucide-react'
+import { cities } from '@/lib/cities'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+
+import { Slider } from '@/components/ui/slider'
 
 type ControlPanelProps = Pick<
   ReturnType<typeof useTransitSearch>,
@@ -18,36 +24,65 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
   actions,
 }) => {
   const { startPoint, endPoint } = points
-  const { clickStep, isLoading, searchCount } = uiState
-  const { handleSearchAndAnalyze, handleReset } = actions
+  const { clickStep, isLoading, searchCount, selectionMode, numWaypoints } = uiState
+  const { handleSearchAndAnalyze, handleReset, setSelectionMode, handleCitySelect, setNumWaypoints } = actions
   const apiKey = useApiKeys()
 
   return (
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">지도 클릭 순서</CardTitle>
+          <CardTitle className="text-base">출발지/도착지 선택</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
-            <span
-              className={clickStep === 'start' ? 'font-bold text-primary' : ''}
-            >
-              ① 출발지
-            </span>
-            {' → '}
-            <span
-              className={clickStep === 'end' ? 'font-bold text-primary' : ''}
-            >
-              ② 도착지
-            </span>
-            {' → '}
-            <span
-              className={clickStep === 'start' ? 'font-bold text-primary' : ''}
-            >
-              경유지 랜덤 배정
-            </span>
-          </p>
+          <div className="flex flex-col sm:flex-row gap-4 mb-4">
+            <Button onClick={() => setSelectionMode('map')} variant={selectionMode === 'map' ? 'secondary' : 'outline'}>지도에서 선택</Button>
+            <Button onClick={() => setSelectionMode('city')} variant={selectionMode === 'city' ? 'secondary' : 'outline'}>주요 도시에서 선택</Button>
+          </div>
+
+          {selectionMode === 'map' && (
+            <div>
+              <p className="text-sm text-muted-foreground">
+                <span
+                  className={clickStep === 'start' ? 'font-bold text-primary' : ''}
+                >
+                  ① 출발지
+                </span>
+                {' → '}
+                <span
+                  className={clickStep === 'end' ? 'font-bold text-primary' : ''}
+                >
+                  ② 도착지
+                </span>
+              </p>
+            </div>
+          )}
+
+          {selectionMode === 'city' && (
+            <div className="space-y-4">
+              <Select onValueChange={(value) => handleCitySelect(value, 'start')}>
+                <SelectTrigger>
+                  <SelectValue placeholder="출발 도시 선택" />
+                </SelectTrigger>
+                <SelectContent>
+                  {cities.map(city => (
+                    <SelectItem key={city.name} value={city.name}>{city.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select onValueChange={(value) => handleCitySelect(value, 'end')}>
+                <SelectTrigger>
+                  <SelectValue placeholder="도착 도시 선택" />
+                </SelectTrigger>
+                <SelectContent>
+                  {cities.map(city => (
+                    <SelectItem key={city.name} value={city.name}>{city.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           <div className="mt-4 space-y-1 text-sm">
             <p>
               <strong>출발지:</strong> {startPoint ? '설정됨' : '미설정'}
@@ -55,6 +90,25 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             <p>
               <strong>도착지:</strong> {endPoint ? '설정됨' : '미설정'}
             </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">경유지 설정</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-4">
+            <span>개수:</span>
+            <Slider
+              defaultValue={[numWaypoints]}
+              min={1}
+              max={5}
+              step={1}
+              onValueChange={(value) => setNumWaypoints(value[0])}
+            />
+            <span>{numWaypoints}</span>
           </div>
         </CardContent>
       </Card>

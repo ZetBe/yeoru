@@ -1,7 +1,7 @@
 // src/components/KakaoMap.tsx
 
-import { Map, MapMarker, CustomOverlayMap } from 'react-kakao-maps-sdk'
-import type { Point } from '@/types'
+import { Map, MapMarker, CustomOverlayMap, Polyline } from 'react-kakao-maps-sdk'
+import type { Point, Waypoint } from '@/shared/types'
 import React from 'react'
 
 const PointMarkerLabel: React.FC<{ label: string }> = ({ label }) => {
@@ -35,15 +35,20 @@ const PointMarker: React.FC<{
 const KakaoMap: React.FC<{
   points: {
     startPoint: Point | null
-    waypoint: Point | null
+    waypoints: Waypoint[]
     endPoint: Point | null
+  }
+  results: {
+    laneData: Point[][][] | null
+    selectedPathIndices: number[]
   }
   onMapClick: (
     map: kakao.maps.Map,
     mouseEvent: kakao.maps.event.MouseEvent
   ) => void
-}> = ({ points, onMapClick }) => {
-  const { startPoint, waypoint, endPoint } = points
+}> = ({ points, results, onMapClick }) => {
+  const { startPoint, waypoints, endPoint } = points
+  const { laneData, selectedPathIndices } = results
 
   return (
     <div className="h-full flex-1">
@@ -56,12 +61,30 @@ const KakaoMap: React.FC<{
         {startPoint && (
           <PointMarker position={startPoint} label="출발" type="start" />
         )}
-        {waypoint && (
-          <PointMarker position={waypoint} label="경유" type="waypoint" />
-        )}
+        {waypoints.map((waypoint, index) => (
+          <PointMarker 
+            key={index} 
+            position={{ lat: parseFloat(waypoint.place.y), lng: parseFloat(waypoint.place.x) }}
+            label={waypoint.shortAddress} 
+            type="waypoint" 
+          />
+        ))}
         {endPoint && (
           <PointMarker position={endPoint} label="도착" type="end" />
         )}
+
+        <Polyline
+          path={[
+            startPoint,
+            ...waypoints.map(w => ({ lat: parseFloat(w.place.y), lng: parseFloat(w.place.x) })),
+            endPoint,
+          ].filter((p): p is Point => 
+            p !== null && !isNaN(p.lat) && !isNaN(p.lng)
+          )}
+          strokeWeight={5}
+          strokeColor="#FF0000"
+          strokeOpacity={0.7}
+        />
       </Map>
     </div>
   )

@@ -12,9 +12,10 @@ const SubPathItem: React.FC<{ subPath: SubPath }> = ({ subPath }) => {
     stationCount,
     startName,
     endName,
+    trainType,
   } = subPath
 
-  const icon = { 1: '🚇', 2: '🚌', 3: '🚶‍♂️' }[trafficType]
+  const icon = { 1: '🚇', 2: '🚌', 3: '🚶‍♂️', 4: '🚆', 5: '🚍', 6: '🚍' }[trafficType]
 
   const description = () => {
     switch (trafficType) {
@@ -23,7 +24,7 @@ const SubPathItem: React.FC<{ subPath: SubPath }> = ({ subPath }) => {
           <>
             <p className="font-bold">{lane?.[0]?.name} 탑승</p>
             <p className="text-xs text-muted-foreground">
-              {stationCount}개 역 이동 ({sectionTime}분)
+              ({sectionTime}분)
             </p>
             <p className="text-xs text-muted-foreground">
               {startName} → {endName}
@@ -31,11 +32,13 @@ const SubPathItem: React.FC<{ subPath: SubPath }> = ({ subPath }) => {
           </>
         )
       case 2: // 버스
+      case 5: // 고속버스
+      case 6: // 시외버스
         return (
           <>
-            <p className="font-bold">{lane?.[0]?.busNo}번 버스 탑승</p>
+            <p className="font-bold">버스 탑승</p>
             <p className="text-xs text-muted-foreground">
-              {stationCount}개 정류장 이동 ({sectionTime}분)
+             ({sectionTime}분)
             </p>
             <p className="text-xs text-muted-foreground">
               {startName} → {endName}
@@ -47,6 +50,28 @@ const SubPathItem: React.FC<{ subPath: SubPath }> = ({ subPath }) => {
           <p>
             도보 {sectionTime}분 ({distance}m 이동)
           </p>
+        )
+      case 4: // 기차
+        const trainName = {
+          1: 'KTX',
+          2: '새마을',
+          3: '무궁화',
+          4: '누리로',
+          5: '통근',
+          6: 'ITX',
+          7: 'ITX-청춘',
+          8: 'SRT',
+        }[trainType || 0] || '기차';
+        return (
+          <>
+            <p className="font-bold">{trainName} 탑승</p>
+            <p className="text-xs text-muted-foreground">
+              ({sectionTime}분)
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {startName} → {endName}
+            </p>
+          </>
         )
       default:
         return null
