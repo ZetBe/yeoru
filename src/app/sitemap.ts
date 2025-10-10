@@ -4,7 +4,7 @@ import { MetadataRoute } from 'next'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // ✨ 웹사이트의 기본 URL을 여기에 입력하세요.
-  const baseUrl = 'https://bingbing-rose.vercel.app/'
+  const baseUrl = 'https://yeoru.vercel.app/'
 
   return [
     {
