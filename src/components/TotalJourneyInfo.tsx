@@ -1,6 +1,6 @@
 // src/components/TotalJourneyInfo.tsx
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface TotalJourneyInfoProps {
   totalTime: number;
@@ -8,7 +8,11 @@ interface TotalJourneyInfoProps {
   transferCount: number;
 }
 
-const TotalJourneyInfo: React.FC<TotalJourneyInfoProps> = ({ totalTime, totalFare, transferCount }) => {
+const TotalJourneyInfo: React.FC<TotalJourneyInfoProps> = ({
+  totalTime,
+  totalFare,
+  transferCount,
+}) => {
   return (
     <Card>
       <CardHeader>
@@ -22,7 +26,7 @@ const TotalJourneyInfo: React.FC<TotalJourneyInfoProps> = ({ totalTime, totalFar
           </div>
           <div>
             <p className="text-muted-foreground">예상 요금</p>
-            <p className="font-bold">{totalFare.toLocaleString()}원</p>
+            <p className="font-bold">{totalFare}원</p>
           </div>
           <div>
             <p className="text-muted-foreground">총 환승횟수</p>
@@ -31,7 +35,7 @@ const TotalJourneyInfo: React.FC<TotalJourneyInfoProps> = ({ totalTime, totalFar
         </div>
       </CardContent>
     </Card>
-  )
-}
+  );
+};
 
 export default TotalJourneyInfo;

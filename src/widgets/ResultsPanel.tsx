@@ -1,16 +1,16 @@
 // src/components/ResultsPanel.tsx
 
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useTransitSearch } from '@/features/useTransitSearch';
-import PathDetail from '@/components/PathDetail';
-import TotalJourneyInfo from '@/components/TotalJourneyInfo';
-import { OdsayPath } from '@/types';
-import { AlertTriangle } from 'lucide-react';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useTransitSearch } from "@/features/useTransitSearch";
+import PathDetail from "@/components/PathDetail";
+import TotalJourneyInfo from "@/components/TotalJourneyInfo";
+import { OdsayPath } from "@/types";
+import { AlertTriangle } from "lucide-react";
 
 type ResultsPanelProps = Pick<
   ReturnType<typeof useTransitSearch>,
-  'results' | 'actions' | 'points'
+  "results" | "actions" | "points"
 >;
 
 // --- 성공한 경로를 표시하는 카드 ---
@@ -30,7 +30,7 @@ const PathCard: React.FC<{
           {paths.map((path, index) => (
             <Button
               key={index}
-              variant={index === selectedIndex ? 'default' : 'outline'}
+              variant={index === selectedIndex ? "default" : "outline"}
               size="sm"
               onClick={() => onSelectPath(index)}
             >
@@ -55,8 +55,12 @@ const FailedPathCard: React.FC<{ title: string }> = ({ title }) => {
         <div className="flex items-center gap-3 text-red-700">
           <AlertTriangle className="h-6 w-6" />
           <div>
-            <p className="font-semibold">이 구간의 대중교통 경로를 찾을 수 없습니다.</p>
-            <p className="text-sm text-gray-600">거리가 너무 가깝거나 운행 지역이 아닐 수 있습니다.</p>
+            <p className="font-semibold">
+              이 구간의 대중교통 경로를 찾을 수 없습니다.
+            </p>
+            <p className="text-sm text-gray-600">
+              거리가 너무 가깝거나 운행 지역이 아닐 수 있습니다.
+            </p>
           </div>
         </div>
       </CardContent>
@@ -64,8 +68,11 @@ const FailedPathCard: React.FC<{ title: string }> = ({ title }) => {
   );
 };
 
-
-const ResultsPanel: React.FC<ResultsPanelProps> = ({ results, actions, points }) => {
+const ResultsPanel: React.FC<ResultsPanelProps> = ({
+  results,
+  actions,
+  points,
+}) => {
   const { processedResults, selectedPathIndices } = results;
   const { waypoints } = points;
   const { setSelectedPathIndices } = actions;
@@ -82,14 +89,18 @@ const ResultsPanel: React.FC<ResultsPanelProps> = ({ results, actions, points })
 
   const getSegmentTitle = (index: number, totalSegments: number) => {
     if (totalSegments === 1 && waypoints.length === 0) {
-        return "출발지 → 도착지";
+      return "출발지 → 도착지";
     }
     if (index === 0) {
-      return `출발지 → ${waypoints[0]?.shortAddress || '경유지 1'}`;
+      return `출발지 → ${waypoints[0]?.shortAddress || "경유지 1"}`;
     } else if (index === totalSegments - 1) {
-      return `${waypoints[index - 1]?.shortAddress || `경유지 ${index}`} → 도착지`;
+      return `${
+        waypoints[index - 1]?.shortAddress || `경유지 ${index}`
+      } → 도착지`;
     } else {
-      return `${waypoints[index - 1]?.shortAddress || `경유지 ${index}`} → ${waypoints[index]?.shortAddress || `경유지 ${index + 1}`}`;
+      return `${waypoints[index - 1]?.shortAddress || `경유지 ${index}`} → ${
+        waypoints[index]?.shortAddress || `경유지 ${index + 1}`
+      }`;
     }
   };
 
@@ -105,13 +116,12 @@ const ResultsPanel: React.FC<ResultsPanelProps> = ({ results, actions, points })
         successfulSegments++;
         const selectedPath = segmentPaths[selectedPathIndices[index]];
         if (selectedPath) {
-          totalTime += selectedPath.info.totalTime;
-          totalFare += selectedPath.info.totalPayment; 
+          totalTime += Number(selectedPath.info.totalTime) || 0;
+          totalFare += Number(selectedPath.info.totalPayment) || 0;
         }
       }
     });
-    
-    // 환승 횟수는 성공한 구간 사이에서만 발생
+
     const transferCount = successfulSegments > 0 ? successfulSegments - 1 : 0;
 
     return { totalTime, totalFare, transferCount };
@@ -125,7 +135,7 @@ const ResultsPanel: React.FC<ResultsPanelProps> = ({ results, actions, points })
       <TotalJourneyInfo {...totalInfo} />
       {pathSegments.map((segmentPaths, index) => {
         const title = getSegmentTitle(index, pathSegments.length);
-        
+
         // --- [수정] 조건부 렌더링 ---
         // segmentPaths 데이터가 있으면 PathCard, 없으면(null) FailedPathCard 렌더링
         return segmentPaths && segmentPaths.length > 0 ? (
